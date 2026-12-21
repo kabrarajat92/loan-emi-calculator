@@ -23,6 +23,8 @@ Frontend-only development uses `npm ci` and `npm run dev` while the Compose back
 
 The repository includes a Render Blueprint in `render.yaml` for the free static frontend and Java API. For the database, use Neon Postgres: Neon currently offers a persistent free tier, while Render's free Postgres databases expire after 30 days. Free Render services sleep when idle, so the first visit after a pause may take around a minute. This setup is for a demo, not production capacity or availability.
 
+Important: deploy using Render's **New > Blueprint** flow and `render.yaml`, not as a standalone Docker web service from the repository root. The root Dockerfile and Nginx `backend` hostname are for local Docker Compose; Render's separate services do not share that Compose DNS name.
+
 1. Create a Neon Postgres project in Singapore and keep its host, database name, username, and password private.
 2. Sign in to Render with the GitHub account that can access this repository. Create a Blueprint from `kabrarajat92/loan-emi-calculator` and select `render.yaml`.
 3. Set the Blueprint's `DATABASE_URL` to `jdbc:postgresql://<Neon-host>/<database-name>?sslmode=require`, and provide the Neon username and password in `DATABASE_USERNAME` and `DATABASE_PASSWORD`. Do not use Neon's pooled URL for Flyway migrations.
