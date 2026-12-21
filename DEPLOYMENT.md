@@ -21,17 +21,18 @@ Frontend-only development uses `npm ci` and `npm run dev` while the Compose back
 
 ## Free hosted demo (Render + Neon)
 
-The repository includes a Render Blueprint in `render.yaml` for the free static frontend and Java API. For the database, use Neon Postgres: Neon currently offers a persistent free tier, while Render's free Postgres databases expire after 30 days. Free Render services sleep when idle, so the first visit after a pause may take around a minute. This setup is for a demo, not production capacity or availability.
+The repository includes a Render Blueprint in `render.yaml` for the free static frontend and Java API. The linked Neon project is in AWS `us-east-2`; the Render API is therefore configured for the Ohio region. For the database, use Neon Postgres: Neon currently offers a persistent free tier, while Render's free Postgres databases expire after 30 days. Free Render services sleep when idle, so the first visit after a pause may take around a minute. This setup is for a demo, not production capacity or availability.
 
 Important: deploy using Render's **New > Blueprint** flow and `render.yaml`, not as a standalone Docker web service from the repository root. The root Dockerfile and Nginx `backend` hostname are for local Docker Compose; Render's separate services do not share that Compose DNS name.
+If you previously created a standalone Docker service for the frontend, it can remain stopped while you create the Blueprint's separate static site; remove the failed service after confirming the new site works.
 
-1. Create a Neon Postgres project in Singapore and keep its host, database name, username, and password private.
+1. In the linked Neon project, use `.env.local` values `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct). Do not copy `.env.local` into GitHub or share either URL; they contain credentials.
 2. Sign in to Render with the GitHub account that can access this repository. Create a Blueprint from `kabrarajat92/loan-emi-calculator` and select `render.yaml`.
-3. Set the Blueprint's `DATABASE_URL` to `jdbc:postgresql://<Neon-host>/<database-name>?sslmode=require`, and provide the Neon username and password in `DATABASE_USERNAME` and `DATABASE_PASSWORD`. Do not use Neon's pooled URL for Flyway migrations.
+3. In the API service's private environment settings, build JDBC URLs from Neon's host/database details: `DATABASE_URL=jdbc:postgresql://<pooled-host>/<database-name>?sslmode=require` and `FLYWAY_URL=jdbc:postgresql://<direct-host>/<database-name>?sslmode=require`. The pooled host is the `DATABASE_URL` host (includes `-pooler`); the direct host is the `DATABASE_URL_UNPOOLED` host (no `-pooler`). Set `DATABASE_USERNAME` and `DATABASE_PASSWORD` separately from the Neon connection details; do not put credentials inside either JDBC URL.
 4. Configure the SMTP variables with a verified sender/provider. Email verification and password recovery require working SMTP credentials. Keep all credentials in provider environment settings, never in the repository.
-5. Deploy the Blueprint. Flyway applies the database migration at API startup. Check the API's `/actuator/health` endpoint and test the public frontend URL.
+5. Deploy the Blueprint. Flyway applies the database migration at API startup using the direct connection; normal application queries use the pooled connection. Check the API's `/actuator/health` endpoint and test the public frontend URL.
 
-The default Render service names in `render.yaml` define the expected URLs: `https://loanwise-web-kabrarajat92.onrender.com` and `https://loanwise-api-kabrarajat92.onrender.com`. If Render assigns different URLs, update `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL`, and `VITE_API_URL` to match, then redeploy.
+The default Render service names in `render.yaml` define the expected URLs: `https://loanwise-site-kabrarajat92.onrender.com` and `https://loanwise-api-kabrarajat92.onrender.com`. If Render assigns different URLs, update `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL`, and `VITE_API_URL` to match, then redeploy.
 
 ## Backend API
 
@@ -54,4 +55,4 @@ The Compose file is for local development, not a production deployment recipe. N
 
 ## Configuration
 
-Backend settings use environment variables: `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET_BASE64`, `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL`, `COOKIE_SECURE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, and `DB_POOL_SIZE`. Never commit `.env` or use development credentials in production.
+Backend settings use environment variables: `DATABASE_URL` (pooled JDBC URL), `FLYWAY_URL` (direct JDBC URL; defaults to `DATABASE_URL`), `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET_BASE64`, `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL`, `COOKIE_SECURE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, and `DB_POOL_SIZE`. Never commit `.env` or use development credentials in production.

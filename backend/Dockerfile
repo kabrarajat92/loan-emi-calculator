@@ -8,7 +8,7 @@ RUN mvn -B -ntp package
 FROM eclipse-temurin:25-jre-jammy
 WORKDIR /app
 RUN useradd --system --uid 10001 --create-home appuser
-COPY --from=build --chown=10001:10001 /workspace/target/loan-api-1.0.0.jar /app/app.jar
+COPY --from=build --chown=10001:10001 /workspace/target/emi-api-1.0.0.jar /app/app.jar
 USER 10001:10001
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60.0", "-XX:+UseG1GC", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=50.0", "-XX:+UseG1GC", "-jar", "/app/app.jar"]

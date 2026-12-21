@@ -26,6 +26,9 @@ spring:
         format_sql: false
   flyway:
     enabled: true
+    url: ${FLYWAY_URL:${DATABASE_URL}}
+    user: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:25}
