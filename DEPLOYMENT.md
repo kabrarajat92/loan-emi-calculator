@@ -19,6 +19,18 @@ Open the app at `http://localhost:8080`. Local verification and password-reset e
 
 Frontend-only development uses `npm ci` and `npm run dev` while the Compose backend is running. Vite proxies `/api` to `http://localhost:8081`; Compose also serves the built app at `http://localhost:8080`.
 
+## Free hosted demo (Render + Neon)
+
+The repository includes a Render Blueprint in `render.yaml` for the free static frontend and Java API. For the database, use Neon Postgres: Neon currently offers a persistent free tier, while Render's free Postgres databases expire after 30 days. Free Render services sleep when idle, so the first visit after a pause may take around a minute. This setup is for a demo, not production capacity or availability.
+
+1. Create a Neon Postgres project in Singapore and keep its host, database name, username, and password private.
+2. Sign in to Render with the GitHub account that can access this repository. Create a Blueprint from `kabrarajat92/loan-emi-calculator` and select `render.yaml`.
+3. Set the Blueprint's `DATABASE_URL` to `jdbc:postgresql://<Neon-host>/<database-name>?sslmode=require`, and provide the Neon username and password in `DATABASE_USERNAME` and `DATABASE_PASSWORD`. Do not use Neon's pooled URL for Flyway migrations.
+4. Configure the SMTP variables with a verified sender/provider. Email verification and password recovery require working SMTP credentials. Keep all credentials in provider environment settings, never in the repository.
+5. Deploy the Blueprint. Flyway applies the database migration at API startup. Check the API's `/actuator/health` endpoint and test the public frontend URL.
+
+The default Render service names in `render.yaml` define the expected URLs: `https://loanwise-web-kabrarajat92.onrender.com` and `https://loanwise-api-kabrarajat92.onrender.com`. If Render assigns different URLs, update `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL`, and `VITE_API_URL` to match, then redeploy.
+
 ## Backend API
 
 - `POST /api/emi/calculate` — validate and calculate an EMI estimate.
