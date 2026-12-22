@@ -17,13 +17,13 @@ docker compose up --build
 
 Open the app at `http://localhost:8080`. Local verification and password-reset emails are captured by Mailpit at `http://localhost:8025`. PostgreSQL data is kept in the `postgres_data` volume. Stop the services with `docker compose down`; use `docker compose down -v` only when intentionally deleting local data.
 
-Frontend-only development uses `npm ci` and `npm run dev` while the Compose backend is running. Vite proxies `/api` to `http://localhost:8081`; Compose also serves the built app at `http://localhost:8080`.
+Frontend-only development uses `cd frontend`, then `npm ci` and `npm run dev` while the Compose backend is running. Vite proxies `/api` to `http://localhost:8081`; Compose also serves the built app at `http://localhost:8080`.
 
 ## Free hosted demo (Render + Neon)
 
 The repository includes a Render Blueprint in `render.yaml` for the free static frontend and Java API. The linked Neon project is in AWS `us-east-2`; the Render API is therefore configured for the Ohio region. For the database, use Neon Postgres: Neon currently offers a persistent free tier, while Render's free Postgres databases expire after 30 days. Free Render services sleep when idle, so the first visit after a pause may take around a minute. This setup is for a demo, not production capacity or availability.
 
-Important: deploy using Render's **New > Blueprint** flow and `render.yaml`, not as a standalone Docker web service from the repository root. The root Dockerfile and Nginx `backend` hostname are for local Docker Compose; Render's separate services do not share that Compose DNS name.
+Important: deploy using Render's **New > Blueprint** flow and `render.yaml`, not as a standalone Docker web service from the repository root. The frontend and Java API live in separate `frontend/` and `backend/` directories. `frontend/Dockerfile` and its Nginx `backend` hostname are for local Docker Compose; Render's separate services do not share that Compose DNS name.
 If you previously created a standalone Docker service for the frontend, it can remain stopped while you create the Blueprint's separate static site; remove the failed service after confirming the new site works.
 
 1. In the linked Neon project, use `.env.local` values `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct). Do not copy `.env.local` into GitHub or share either URL; they contain credentials.

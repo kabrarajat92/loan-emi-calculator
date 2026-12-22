@@ -5,6 +5,7 @@ A responsive React loan EMI calculator with amount, annual rate, and tenure vali
 ## Run locally
 
 ```sh
+cd frontend
 npm ci
 npm run dev
 ```
@@ -14,6 +15,7 @@ The calculator works without signing in. To use account registration and saved h
 ## Verify
 
 ```sh
+cd frontend
 npm test
 npm run build
 ```

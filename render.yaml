@@ -39,6 +39,7 @@ services:
   - type: web
     name: loanwise-site-kabrarajat92
     runtime: static
+    rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
     routes:
