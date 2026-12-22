@@ -25,20 +25,16 @@ services:
         value: https://loanwise-site-kabrarajat92.onrender.com
       - key: FRONTEND_URL
         value: https://loanwise-site-kabrarajat92.onrender.com
-      - key: SMTP_HOST
+      - key: MAIL_TRANSPORT
+        value: brevo
+      - key: BREVO_API_KEY
         sync: false
-      - key: SMTP_PORT
-        sync: false
-      - key: SMTP_USERNAME
-        sync: false
-      - key: SMTP_PASSWORD
-        sync: false
-      - key: SMTP_AUTH
-        value: "true"
-      - key: SMTP_STARTTLS
-        value: "true"
       - key: MAIL_FROM
         sync: false
+      - key: MAIL_SENDER_NAME
+        value: LoanWise
+      - key: MAIL_HEALTH_ENABLED
+        value: "false"
 
   - type: web
     name: loanwise-site-kabrarajat92
