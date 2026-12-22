@@ -1,12 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calculator, IndianRupee, Percent, CalendarDays, RotateCcw, LogOut, Save, Trash2 } from 'lucide-react';
+import { Calculator, IndianRupee, Percent, CalendarDays, RotateCcw, LogOut, Save, Trash2, Eye, EyeOff, ShieldCheck, ArrowUpRight } from 'lucide-react';
 import { apiRequest, refreshSession, setCurrentAccessToken } from './api.js';
 import { calculateEmi, validateLoan } from './emi.js';
+import { getPasswordStrength } from './authUtils.js';
 
 const currency = new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', maximumFractionDigits: 0
 });
 const dateTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+const rememberedEmailKey = 'loanwise.rememberedEmail';
+
+function getRememberedEmail() {
+  try {
+    return { email: window.localStorage.getItem(rememberedEmailKey) || '', error: '' };
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    return { email: '', error: 'This browser blocked local storage, so your email cannot be remembered.' };
+  }
+}
 
 function getAccountErrorMessage(error) {
   if (error instanceof TypeError) {
@@ -30,8 +41,12 @@ export default function App() {
     if (window.location.pathname === '/reset-password' && new URLSearchParams(window.location.search).has('token')) return 'reset';
     return 'login';
   });
-  const [email, setEmail] = useState('');
+  const [rememberedEmail] = useState(getRememberedEmail);
+  const [email, setEmail] = useState(rememberedEmail.email);
+  const [rememberEmail, setRememberEmail] = useState(Boolean(rememberedEmail.email));
+  const [rememberEmailError, setRememberEmailError] = useState(rememberedEmail.error);
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -61,6 +76,7 @@ export default function App() {
       totalPayment: emi * months
     };
   }, [amount, rate, tenure, tenureUnit, errors]);
+  const passwordStrength = getPasswordStrength(password);
 
   useEffect(() => {
     let active = true;
@@ -111,11 +127,25 @@ export default function App() {
         setAccount({ id: session.userId, email: session.email });
         setHistoryPage(0);
         setPassword('');
-        setAuthMessage('You are signed in.');
+        setPasswordVisible(false);
+        if (rememberEmail) {
+          try {
+            window.localStorage.setItem(rememberedEmailKey, email.trim());
+            setRememberEmailError('');
+            setAuthMessage('You are signed in. Your email will be remembered on this device.');
+          } catch (error) {
+            if (!(error instanceof DOMException)) throw error;
+            setRememberEmailError('This browser blocked local storage, so your email was not remembered.');
+            setAuthMessage('You are signed in.');
+          }
+        } else {
+          setAuthMessage('You are signed in.');
+        }
       } else if (authMode === 'register') {
         const response = await apiRequest('/auth/register', { method: 'POST', body: { email, password } });
         setAuthMode('login');
         setPassword('');
+        setPasswordVisible(false);
         setAuthMessage(response.message);
       } else if (authMode === 'forgot') {
         const response = await apiRequest('/auth/password-reset', { method: 'POST', body: { email } });
@@ -129,12 +159,14 @@ export default function App() {
         window.history.replaceState(null, '', '/');
         setAuthMode('login');
         setPassword('');
+        setPasswordVisible(false);
         setAuthMessage(response.message);
       } else if (authMode === 'verify') {
         const token = new URLSearchParams(window.location.search).get('token');
         const response = await apiRequest('/auth/verify-email', { method: 'POST', body: { token } });
         window.history.replaceState(null, '', '/');
         setAuthMode('login');
+        setPasswordVisible(false);
         setAuthMessage(response.message);
       }
     } catch (error) {
@@ -213,6 +245,21 @@ export default function App() {
     setAuthMessage('');
     setAuthError('');
     setPassword('');
+    setPasswordVisible(false);
+  };
+
+  const updateRememberEmail = event => {
+    const shouldRemember = event.target.checked;
+    setRememberEmail(shouldRemember);
+    setRememberEmailError('');
+    if (!shouldRemember) {
+      try {
+        window.localStorage.removeItem(rememberedEmailKey);
+      } catch (error) {
+        if (!(error instanceof DOMException)) throw error;
+        setRememberEmailError('This browser blocked local storage, so the saved email could not be removed.');
+      }
+    }
   };
 
   const authHeading = {
@@ -226,14 +273,18 @@ export default function App() {
   return (
     <main className="page">
       <header className="topbar">
-        <div className="brand"><span className="brand-icon"><Calculator size={20} /></span><span>Loan<span className="brand-accent">Wise</span></span></div>
-        <span className="tag">FINANCIAL PLANNING TOOL</span>
+        <a className="brand" href="/" aria-label="LoanWise home">
+          <span className="brand-icon"><Calculator size={21} /><i /></span>
+          <span className="brand-name">Loan<span className="brand-accent">Wise</span><small>SMARTER LOAN PLANNING</small></span>
+        </a>
+        <span className="tag"><ShieldCheck size={14} /> FINANCIAL PLANNING TOOL</span>
       </header>
 
       <section className="intro">
-        <div className="eyebrow">PLAN YOUR LOAN WITH CONFIDENCE</div>
-        <h1>Loan EMI <span>Calculator</span></h1>
-        <p>Estimate your monthly payments and understand the total cost of your loan.</p>
+        <div className="eyebrow"><span /> PLAN YOUR NEXT MOVE</div>
+        <h1>Borrow with clarity.<br /><span>Plan with confidence.</span></h1>
+        <p>Know your monthly payment before you commit. Explore the numbers, compare scenarios, and make your next move confidently.</p>
+        <div className="intro-points"><span><ShieldCheck size={15} /> Private by design</span><span><ArrowUpRight size={15} /> Results in seconds</span></div>
       </section>
 
       <section className="account-card" aria-labelledby="account-heading">
@@ -268,9 +319,27 @@ export default function App() {
                 {(authMode === 'login' || authMode === 'register' || authMode === 'reset') && (
                   <div className="auth-field">
                     <label htmlFor="account-password">{authMode === 'reset' ? 'New password' : 'Password'}</label>
-                    <input id="account-password" type="password" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength="12" maxLength="72" required value={password} onChange={update(setPassword)} />
-                    {authMode !== 'login' && <small>Use at least 12 characters.</small>}
+                    <div className="password-input">
+                      <input id="account-password" type={passwordVisible ? 'text' : 'password'} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength={authMode === 'login' ? undefined : '12'} maxLength="72" required value={password} onChange={update(setPassword)} aria-describedby={authMode === 'login' ? undefined : 'password-strength-help'} />
+                      <button className="password-toggle" type="button" onClick={() => setPasswordVisible(visible => !visible)} aria-label={passwordVisible ? 'Hide password' : 'Show password'} aria-pressed={passwordVisible} aria-controls="account-password">
+                        {passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
+                    </div>
+                    {(authMode === 'register' || authMode === 'reset') && (
+                      <div className="password-strength" id="password-strength-help" aria-live="polite">
+                        <div className="strength-meter" aria-hidden="true">
+                          {[1, 2, 3, 4].map(level => <span className={passwordStrength.score >= level ? `strength-${passwordStrength.score}` : ''} key={level} />)}
+                        </div>
+                        <small>{password ? `${passwordStrength.label} · ` : ''}Use at least 12 characters and avoid reusing a password.</small>
+                      </div>
+                    )}
                   </div>
+                )}
+                {authMode === 'login' && (
+                  <label className="remember-email">
+                    <input type="checkbox" checked={rememberEmail} onChange={updateRememberEmail} />
+                    <span>Remember my email on this device</span>
+                  </label>
                 )}
                 <button className="primary-button" type="submit" disabled={authBusy}>
                   {authBusy ? 'Please wait…' : authMode === 'register' ? 'Create account' : authMode === 'forgot' ? 'Send reset link' : authMode === 'reset' ? 'Update password' : 'Sign in'}
@@ -288,6 +357,7 @@ export default function App() {
           </>
         )}
         {authMessage && <p className="status-message" role="status">{authMessage}</p>}
+        {rememberEmailError && <p className="storage-message" role="status">{rememberEmailError}</p>}
         {authError && <p className="error" role="alert">{authError}</p>}
       </section>
 
